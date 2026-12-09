@@ -20,8 +20,10 @@ function createVehicle(input) {
   const customer_id = Number(input.customer_id);
   const registration_number = clean(input.registration_number).toUpperCase();
 
-  if (!Number.isInteger(customer_id) || customer_id < 1) throw httpError(400, 'customer_id is required');
-  if (registration_number.length < 3) throw httpError(400, 'registration_number is required (at least 3 characters)');
+  if (!Number.isInteger(customer_id) || customer_id < 1)
+    throw httpError(400, 'customer_id is required');
+  if (registration_number.length < 3)
+    throw httpError(400, 'registration_number is required (at least 3 characters)');
 
   const year = parseYear(input.year);
 

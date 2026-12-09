@@ -25,9 +25,17 @@ function create(v) {
     .prepare(
       `INSERT INTO vehicles
         (customer_id, registration_number, chassis_number, engine_number, brand, model, year)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(v.customer_id, v.registration_number, v.chassis_number, v.engine_number, v.brand, v.model, v.year);
+    .run(
+      v.customer_id,
+      v.registration_number,
+      v.chassis_number,
+      v.engine_number,
+      v.brand,
+      v.model,
+      v.year,
+    );
   return findById(Number(result.lastInsertRowid));
 }
 
