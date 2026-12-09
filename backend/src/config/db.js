@@ -1,6 +1,6 @@
 const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const dbPath = process.env.DB_PATH || path.join(__dirname, '..', '..', 'db', 'garage.db');
 
