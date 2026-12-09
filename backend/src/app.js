@@ -7,6 +7,7 @@ const authRoutes = require('./routes/auth');
 const usersRoutes = require('./routes/users');
 const customersRoutes = require('./routes/customers');
 const vehiclesRoutes = require('./routes/vehicles');
+const jobsRoutes = require('./routes/jobs');
 
 const app = express();
 app.use(helmet());
@@ -18,6 +19,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', authenticate, usersRoutes);
 app.use('/api/customers', authenticate, customersRoutes);
 app.use('/api/vehicles', authenticate, vehiclesRoutes);
+app.use('/api/jobs', authenticate, jobsRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 

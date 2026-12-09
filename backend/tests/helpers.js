@@ -12,19 +12,34 @@ db.exec(fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8'))
 
 const PASSWORD = 'Password123';
 const tokens = {};
+const ids = {};
 
-for (const role of ['admin', 'advisor', 'technician']) {
-  const email = `${role}@test.com`;
-  authService.createUser({ full_name: `Test ${role}`, email, password: PASSWORD, role });
-  tokens[role] = authService.login({ email, password: PASSWORD }).token;
+const USERS = [
+  ['admin', 'admin'],
+  ['advisor', 'advisor'],
+  ['technician', 'technician'],
+  ['technician2', 'technician'],
+];
+
+for (const [key, role] of USERS) {
+  const email = `${key}@test.com`;
+  const user = authService.createUser({
+    full_name: `Test ${key}`,
+    email,
+    password: PASSWORD,
+    role,
+  });
+  ids[key] = user.id;
+  tokens[key] = authService.login({ email, password: PASSWORD }).token;
 }
 
-function as(role) {
-  const auth = `Bearer ${tokens[role]}`;
+function as(key) {
+  const auth = `Bearer ${tokens[key]}`;
   return {
     get: (url) => request(app).get(url).set('Authorization', auth),
     post: (url, body) => request(app).post(url).set('Authorization', auth).send(body),
+    patch: (url, body) => request(app).patch(url).set('Authorization', auth).send(body),
   };
 }
 
-module.exports = { app, db, request, as, PASSWORD };
+module.exports = { app, db, request, as, ids, PASSWORD };
