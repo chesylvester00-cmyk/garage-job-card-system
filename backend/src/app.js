@@ -2,6 +2,9 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 
+const { authenticate } = require('./middleware/auth');
+const authRoutes = require('./routes/auth');
+const usersRoutes = require('./routes/users');
 const customersRoutes = require('./routes/customers');
 const vehiclesRoutes = require('./routes/vehicles');
 
@@ -11,8 +14,10 @@ app.use(cors());
 app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
-app.use('/api/customers', customersRoutes);
-app.use('/api/vehicles', vehiclesRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/users', authenticate, usersRoutes);
+app.use('/api/customers', authenticate, customersRoutes);
+app.use('/api/vehicles', authenticate, vehiclesRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 
