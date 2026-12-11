@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS users (
   full_name TEXT NOT NULL,
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('admin','advisor','technician')),
+  role TEXT NOT NULL CHECK (role IN ('admin','receptionist','mechanic','customer')),
+  customer_id INTEGER UNIQUE REFERENCES customers(id),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -99,3 +100,4 @@ CREATE TABLE IF NOT EXISTS payments (
   received_by INTEGER NOT NULL REFERENCES users(id),
   paid_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
