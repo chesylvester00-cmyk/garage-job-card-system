@@ -1,19 +1,19 @@
 const { as, db } = require('./helpers');
 
-const advisor = as('advisor');
+const receptionist = as('receptionist');
 
 beforeEach(() => {
   db.exec('DELETE FROM vehicles; DELETE FROM customers;');
 });
 
 async function addCustomer(body = { full_name: 'Jean Mbarga', phone: '670000000' }) {
-  const res = await advisor.post('/api/customers', body);
+  const res = await receptionist.post('/api/customers', body);
   return res.body;
 }
 
 describe('Customers API (FR-03)', () => {
   test('creates a customer', async () => {
-    const res = await advisor.post('/api/customers', {
+    const res = await receptionist.post('/api/customers', {
       full_name: 'Jean Mbarga',
       phone: '670000000',
       email: 'jean@example.com',
@@ -23,19 +23,19 @@ describe('Customers API (FR-03)', () => {
   });
 
   test('rejects a missing name', async () => {
-    const res = await advisor.post('/api/customers', { phone: '670000000' });
+    const res = await receptionist.post('/api/customers', { phone: '670000000' });
     expect(res.status).toBe(400);
   });
 
   test('phone boundary: 5 digits refused, 6 digits accepted', async () => {
-    const short = await advisor.post('/api/customers', { full_name: 'Ada', phone: '12345' });
-    const ok = await advisor.post('/api/customers', { full_name: 'Ada', phone: '123456' });
+    const short = await receptionist.post('/api/customers', { full_name: 'Ada', phone: '12345' });
+    const ok = await receptionist.post('/api/customers', { full_name: 'Ada', phone: '123456' });
     expect(short.status).toBe(400);
     expect(ok.status).toBe(201);
   });
 
   test('rejects an invalid email', async () => {
-    const res = await advisor.post('/api/customers', {
+    const res = await receptionist.post('/api/customers', {
       full_name: 'Ada',
       phone: '670000000',
       email: 'not-an-email',
@@ -44,13 +44,13 @@ describe('Customers API (FR-03)', () => {
   });
 
   test('returns 404 for an unknown customer', async () => {
-    const res = await advisor.get('/api/customers/9999');
+    const res = await receptionist.get('/api/customers/9999');
     expect(res.status).toBe(404);
   });
 
   test('searches customers by name', async () => {
     await addCustomer();
-    const res = await advisor.get('/api/customers?search=mbar');
+    const res = await receptionist.get('/api/customers?search=mbar');
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
   });
@@ -59,7 +59,7 @@ describe('Customers API (FR-03)', () => {
 describe('Vehicles API (FR-04, FR-05)', () => {
   test('registers a vehicle with the registration in capitals', async () => {
     const customer = await addCustomer();
-    const res = await advisor.post('/api/vehicles', {
+    const res = await receptionist.post('/api/vehicles', {
       customer_id: customer.id,
       registration_number: 'lt 123 ab',
       brand: 'Toyota',
@@ -69,7 +69,7 @@ describe('Vehicles API (FR-04, FR-05)', () => {
   });
 
   test('returns 404 when the customer does not exist', async () => {
-    const res = await advisor.post('/api/vehicles', {
+    const res = await receptionist.post('/api/vehicles', {
       customer_id: 9999,
       registration_number: 'XX 999 ZZ',
     });
@@ -79,19 +79,19 @@ describe('Vehicles API (FR-04, FR-05)', () => {
   test('returns 409 for a duplicate registration', async () => {
     const customer = await addCustomer();
     const body = { customer_id: customer.id, registration_number: 'LT 123 AB' };
-    await advisor.post('/api/vehicles', body);
-    const res = await advisor.post('/api/vehicles', body);
+    await receptionist.post('/api/vehicles', body);
+    const res = await receptionist.post('/api/vehicles', body);
     expect(res.status).toBe(409);
   });
 
   test('year boundary: 1949 refused, 1950 accepted', async () => {
     const customer = await addCustomer();
-    const old = await advisor.post('/api/vehicles', {
+    const old = await receptionist.post('/api/vehicles', {
       customer_id: customer.id,
       registration_number: 'AA 111 AA',
       year: 1949,
     });
-    const ok = await advisor.post('/api/vehicles', {
+    const ok = await receptionist.post('/api/vehicles', {
       customer_id: customer.id,
       registration_number: 'BB 222 BB',
       year: 1950,
@@ -102,15 +102,15 @@ describe('Vehicles API (FR-04, FR-05)', () => {
 
   test('one customer can own several vehicles', async () => {
     const customer = await addCustomer();
-    await advisor.post('/api/vehicles', {
+    await receptionist.post('/api/vehicles', {
       customer_id: customer.id,
       registration_number: 'AA 111 AA',
     });
-    await advisor.post('/api/vehicles', {
+    await receptionist.post('/api/vehicles', {
       customer_id: customer.id,
       registration_number: 'BB 222 BB',
     });
-    const res = await advisor.get(`/api/customers/${customer.id}/vehicles`);
+    const res = await receptionist.get(`/api/customers/${customer.id}/vehicles`);
     expect(res.body).toHaveLength(2);
   });
 });

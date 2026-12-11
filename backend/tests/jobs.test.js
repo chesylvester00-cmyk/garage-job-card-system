@@ -1,6 +1,6 @@
 const { as, ids, db } = require('./helpers');
 
-const advisor = as('advisor');
+const receptionist = as('receptionist');
 const year = new Date().getFullYear();
 
 const WALK = [
@@ -20,11 +20,11 @@ beforeEach(() => {
 });
 
 async function makeVehicle(registration = 'LT 123 AB') {
-  const customer = await advisor.post('/api/customers', {
+  const customer = await receptionist.post('/api/customers', {
     full_name: 'Jean Mbarga',
     phone: '670000000',
   });
-  const vehicle = await advisor.post('/api/vehicles', {
+  const vehicle = await receptionist.post('/api/vehicles', {
     customer_id: customer.body.id,
     registration_number: registration,
   });
@@ -33,7 +33,7 @@ async function makeVehicle(registration = 'LT 123 AB') {
 
 async function makeJob(vehicleId, extra = {}) {
   const vehicle_id = vehicleId || (await makeVehicle()).id;
-  const res = await advisor.post('/api/jobs', {
+  const res = await receptionist.post('/api/jobs', {
     vehicle_id,
     complaint: 'Brake noise when stopping',
     ...extra,
@@ -44,7 +44,7 @@ async function makeJob(vehicleId, extra = {}) {
 async function walkToCompleted(jobId) {
   let last;
   for (const status of WALK) {
-    last = await advisor.patch(`/api/jobs/${jobId}/status`, { status });
+    last = await receptionist.patch(`/api/jobs/${jobId}/status`, { status });
     expect(last.status).toBe(200);
   }
   return last;
@@ -53,7 +53,7 @@ async function walkToCompleted(jobId) {
 describe('Job cards: creation (FR-06, FR-07)', () => {
   test('creates a job card with an automatic number', async () => {
     const vehicle = await makeVehicle();
-    const res = await advisor.post('/api/jobs', {
+    const res = await receptionist.post('/api/jobs', {
       vehicle_id: vehicle.id,
       mileage: 85200,
       fuel_level: 'half',
@@ -62,7 +62,7 @@ describe('Job cards: creation (FR-06, FR-07)', () => {
     expect(res.status).toBe(201);
     expect(res.body.job_number).toBe(`JC-${year}-0001`);
     expect(res.body.status).toBe('pending');
-    expect(res.body.created_by).toBe(ids.advisor);
+    expect(res.body.created_by).toBe(ids.receptionist);
     expect(res.body.registration_number).toBe('LT 123 AB');
   });
 
@@ -76,23 +76,23 @@ describe('Job cards: creation (FR-06, FR-07)', () => {
 
   test('requires a complaint', async () => {
     const vehicle = await makeVehicle();
-    const res = await advisor.post('/api/jobs', { vehicle_id: vehicle.id });
+    const res = await receptionist.post('/api/jobs', { vehicle_id: vehicle.id });
     expect(res.status).toBe(400);
   });
 
   test('returns 404 for an unknown vehicle', async () => {
-    const res = await advisor.post('/api/jobs', { vehicle_id: 9999, complaint: 'Noise' });
+    const res = await receptionist.post('/api/jobs', { vehicle_id: 9999, complaint: 'Noise' });
     expect(res.status).toBe(404);
   });
 
   test('mileage boundary: -1 refused, 0 accepted', async () => {
     const vehicle = await makeVehicle();
-    const bad = await advisor.post('/api/jobs', {
+    const bad = await receptionist.post('/api/jobs', {
       vehicle_id: vehicle.id,
       mileage: -1,
       complaint: 'Noise',
     });
-    const ok = await advisor.post('/api/jobs', {
+    const ok = await receptionist.post('/api/jobs', {
       vehicle_id: vehicle.id,
       mileage: 0,
       complaint: 'Noise',
@@ -103,7 +103,7 @@ describe('Job cards: creation (FR-06, FR-07)', () => {
 
   test('refuses an invalid fuel level', async () => {
     const vehicle = await makeVehicle();
-    const res = await advisor.post('/api/jobs', {
+    const res = await receptionist.post('/api/jobs', {
       vehicle_id: vehicle.id,
       fuel_level: 'overflowing',
       complaint: 'Noise',
@@ -111,9 +111,9 @@ describe('Job cards: creation (FR-06, FR-07)', () => {
     expect(res.status).toBe(400);
   });
 
-  test('a technician cannot create a job card', async () => {
+  test('a mechanic cannot create a job card', async () => {
     const vehicle = await makeVehicle();
-    const res = await as('technician').post('/api/jobs', {
+    const res = await as('mechanic').post('/api/jobs', {
       vehicle_id: vehicle.id,
       complaint: 'Noise',
     });
@@ -124,25 +124,29 @@ describe('Job cards: creation (FR-06, FR-07)', () => {
 describe('Job cards: technicians (FR-08)', () => {
   test('assigns several technicians to one job card', async () => {
     const job = await makeJob();
-    const a = await advisor.post(`/api/jobs/${job.id}/technicians`, { user_id: ids.technician });
-    const b = await advisor.post(`/api/jobs/${job.id}/technicians`, { user_id: ids.technician2 });
+    const a = await receptionist.post(`/api/jobs/${job.id}/technicians`, { user_id: ids.mechanic });
+    const b = await receptionist.post(`/api/jobs/${job.id}/technicians`, {
+      user_id: ids.mechanic2,
+    });
     expect(a.status).toBe(201);
     expect(b.status).toBe(201);
-    const res = await advisor.get(`/api/jobs/${job.id}`);
+    const res = await receptionist.get(`/api/jobs/${job.id}`);
     expect(res.body.technicians).toHaveLength(2);
   });
 
-  test('refuses a user who is not a technician', async () => {
+  test('refuses a user who is not a mechanic', async () => {
     const job = await makeJob();
-    const res = await advisor.post(`/api/jobs/${job.id}/technicians`, { user_id: ids.advisor });
+    const res = await receptionist.post(`/api/jobs/${job.id}/technicians`, {
+      user_id: ids.receptionist,
+    });
     expect(res.status).toBe(400);
   });
 
-  test('refuses to assign the same technician twice', async () => {
+  test('refuses to assign the same mechanic twice', async () => {
     const job = await makeJob();
-    await advisor.post(`/api/jobs/${job.id}/technicians`, { user_id: ids.technician });
-    const res = await advisor.post(`/api/jobs/${job.id}/technicians`, {
-      user_id: ids.technician,
+    await receptionist.post(`/api/jobs/${job.id}/technicians`, { user_id: ids.mechanic });
+    const res = await receptionist.post(`/api/jobs/${job.id}/technicians`, {
+      user_id: ids.mechanic,
     });
     expect(res.status).toBe(409);
   });
@@ -151,8 +155,8 @@ describe('Job cards: technicians (FR-08)', () => {
 describe('Job cards: status workflow (FR-09)', () => {
   test('refuses to skip a step', async () => {
     const job = await makeJob();
-    const skip = await advisor.patch(`/api/jobs/${job.id}/status`, { status: 'completed' });
-    const ok = await advisor.patch(`/api/jobs/${job.id}/status`, { status: 'diagnosing' });
+    const skip = await receptionist.patch(`/api/jobs/${job.id}/status`, { status: 'completed' });
+    const ok = await receptionist.patch(`/api/jobs/${job.id}/status`, { status: 'diagnosing' });
     expect(skip.status).toBe(409);
     expect(ok.status).toBe(200);
   });
@@ -162,22 +166,22 @@ describe('Job cards: status workflow (FR-09)', () => {
     const last = await walkToCompleted(job.id);
     expect(last.body.status).toBe('completed');
     expect(last.body.completed_at).toBeTruthy();
-    const again = await advisor.patch(`/api/jobs/${job.id}/status`, { status: 'in_progress' });
+    const again = await receptionist.patch(`/api/jobs/${job.id}/status`, { status: 'in_progress' });
     expect(again.status).toBe(409);
   });
 
-  test('a technician who is not assigned cannot change the status', async () => {
+  test('a mechanic who is not assigned cannot change the status', async () => {
     const job = await makeJob();
-    const res = await as('technician').patch(`/api/jobs/${job.id}/status`, {
+    const res = await as('mechanic').patch(`/api/jobs/${job.id}/status`, {
       status: 'diagnosing',
     });
     expect(res.status).toBe(403);
   });
 
-  test('an assigned technician can change the status', async () => {
+  test('an assigned mechanic can change the status', async () => {
     const job = await makeJob();
-    await advisor.post(`/api/jobs/${job.id}/technicians`, { user_id: ids.technician2 });
-    const res = await as('technician2').patch(`/api/jobs/${job.id}/status`, {
+    await receptionist.post(`/api/jobs/${job.id}/technicians`, { user_id: ids.mechanic2 });
+    const res = await as('mechanic2').patch(`/api/jobs/${job.id}/status`, {
       status: 'diagnosing',
     });
     expect(res.status).toBe(200);
@@ -186,16 +190,16 @@ describe('Job cards: status workflow (FR-09)', () => {
 
   test('refuses an unknown status value', async () => {
     const job = await makeJob();
-    const res = await advisor.patch(`/api/jobs/${job.id}/status`, { status: 'flying' });
+    const res = await receptionist.patch(`/api/jobs/${job.id}/status`, { status: 'flying' });
     expect(res.status).toBe(400);
   });
 });
 
-describe('Job cards: technician notes (FR-10)', () => {
-  test('an assigned technician records findings, notes and recommendations', async () => {
+describe('Job cards: mechanic notes (FR-10)', () => {
+  test('an assigned mechanic records findings, notes and recommendations', async () => {
     const job = await makeJob();
-    await advisor.post(`/api/jobs/${job.id}/technicians`, { user_id: ids.technician2 });
-    const res = await as('technician2').patch(`/api/jobs/${job.id}/notes`, {
+    await receptionist.post(`/api/jobs/${job.id}/technicians`, { user_id: ids.mechanic2 });
+    const res = await as('mechanic2').patch(`/api/jobs/${job.id}/notes`, {
       findings: 'Worn brake pads',
       notes: 'Disc slightly scored',
       recommendations: 'Replace pads and skim discs',
@@ -205,16 +209,16 @@ describe('Job cards: technician notes (FR-10)', () => {
     expect(res.body.recommendations).toBe('Replace pads and skim discs');
   });
 
-  test('a technician who is not assigned cannot add notes', async () => {
+  test('a mechanic who is not assigned cannot add notes', async () => {
     const job = await makeJob();
-    const res = await as('technician').patch(`/api/jobs/${job.id}/notes`, { notes: 'Hello' });
+    const res = await as('mechanic').patch(`/api/jobs/${job.id}/notes`, { notes: 'Hello' });
     expect(res.status).toBe(403);
   });
 
   test('a completed job card refuses new notes', async () => {
     const job = await makeJob();
     await walkToCompleted(job.id);
-    const res = await advisor.patch(`/api/jobs/${job.id}/notes`, { notes: 'Too late' });
+    const res = await receptionist.patch(`/api/jobs/${job.id}/notes`, { notes: 'Too late' });
     expect(res.status).toBe(409);
   });
 });
@@ -225,12 +229,12 @@ describe('Job cards: search and history (FR-11, FR-12)', () => {
     const v2 = await makeVehicle('CE 456 CD');
     const a = await makeJob(v1.id);
     const b = await makeJob(v2.id);
-    await advisor.patch(`/api/jobs/${b.id}/status`, { status: 'diagnosing' });
+    await receptionist.patch(`/api/jobs/${b.id}/status`, { status: 'diagnosing' });
 
-    const all = await advisor.get('/api/jobs');
-    const byPlate = await advisor.get('/api/jobs?registration=lt');
-    const byStatus = await advisor.get('/api/jobs?status=diagnosing');
-    const byVehicle = await advisor.get(`/api/jobs?vehicle_id=${v2.id}`);
+    const all = await receptionist.get('/api/jobs');
+    const byPlate = await receptionist.get('/api/jobs?registration=lt');
+    const byStatus = await receptionist.get('/api/jobs?status=diagnosing');
+    const byVehicle = await receptionist.get(`/api/jobs?vehicle_id=${v2.id}`);
 
     expect(all.body).toHaveLength(2);
     expect(byPlate.body).toHaveLength(1);
@@ -240,12 +244,12 @@ describe('Job cards: search and history (FR-11, FR-12)', () => {
   });
 
   test('refuses an invalid status filter', async () => {
-    const res = await advisor.get('/api/jobs?status=flying');
+    const res = await receptionist.get('/api/jobs?status=flying');
     expect(res.status).toBe(400);
   });
 
   test('returns 404 for an unknown job card', async () => {
-    const res = await advisor.get('/api/jobs/9999');
+    const res = await receptionist.get('/api/jobs/9999');
     expect(res.status).toBe(404);
   });
 });

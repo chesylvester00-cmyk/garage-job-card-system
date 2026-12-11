@@ -60,6 +60,18 @@ function getJob(id) {
   return { ...job, technicians: repo.listTechnicians(job.id) };
 }
 
+function requireAssignment(job, actor) {
+  if (actor.role === 'mechanic' && !repo.isAssigned(job.id, actor.id)) {
+    throw httpError(403, 'You are not assigned to this job card');
+  }
+}
+
+function getJobFor(id, actor) {
+  const job = getJob(id);
+  requireAssignment(job, actor);
+  return job;
+}
+
 function createJob(input, user, now = new Date()) {
   const vehicle_id = parseId(input.vehicle_id, 'vehicle_id');
   const complaint = clean(input.complaint);
@@ -82,7 +94,7 @@ function createJob(input, user, now = new Date()) {
   return getJob(id);
 }
 
-function listJobs(query) {
+function listJobs(query, actor) {
   const filters = {};
   if (query.status) {
     if (!STATUSES.includes(query.status)) {
@@ -94,13 +106,8 @@ function listJobs(query) {
   if (query.customer_id) filters.customer_id = parseId(query.customer_id, 'customer_id');
   if (query.job_number) filters.job_number = clean(query.job_number).toUpperCase();
   if (query.registration) filters.registration = clean(query.registration).toUpperCase();
+  if (actor && actor.role === 'mechanic') filters.assigned_to = actor.id;
   return repo.list(filters);
-}
-
-function requireAssignment(job, actor) {
-  if (actor.role === 'technician' && !repo.isAssigned(job.id, actor.id)) {
-    throw httpError(403, 'You are not assigned to this job card');
-  }
 }
 
 function assignTechnician(jobId, input) {
@@ -109,9 +116,9 @@ function assignTechnician(jobId, input) {
   const userId = parseId(input.user_id, 'user_id');
   const user = users.findById(userId);
   if (!user) throw httpError(404, 'User not found');
-  if (user.role !== 'technician') throw httpError(400, 'The user is not a technician');
+  if (user.role !== 'mechanic') throw httpError(400, 'The user is not a mechanic');
   if (repo.isAssigned(job.id, userId)) {
-    throw httpError(409, 'This technician is already assigned to the job card');
+    throw httpError(409, 'This mechanic is already assigned to the job card');
   }
   repo.addTechnician(job.id, userId);
   return getJob(job.id);
@@ -160,6 +167,7 @@ module.exports = {
   createJob,
   listJobs,
   getJob,
+  getJobFor,
   assignTechnician,
   changeStatus,
   updateNotes,

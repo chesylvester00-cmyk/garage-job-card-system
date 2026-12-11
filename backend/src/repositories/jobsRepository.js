@@ -11,7 +11,7 @@ function findById(id) {
   return db.prepare(`${BASE_SELECT} WHERE j.id = ?`).get(id);
 }
 
-function list({ status, vehicle_id, customer_id, job_number, registration }) {
+function list({ status, vehicle_id, customer_id, job_number, registration, assigned_to }) {
   const where = [];
   const params = [];
   if (status) {
@@ -33,6 +33,10 @@ function list({ status, vehicle_id, customer_id, job_number, registration }) {
   if (registration) {
     where.push('v.registration_number LIKE ?');
     params.push(`%${registration}%`);
+  }
+  if (assigned_to) {
+    where.push('j.id IN (SELECT job_card_id FROM job_technicians WHERE user_id = ?)');
+    params.push(assigned_to);
   }
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
   return db.prepare(`${BASE_SELECT} ${clause} ORDER BY j.id DESC`).all(...params);

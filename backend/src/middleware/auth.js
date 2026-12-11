@@ -6,7 +6,7 @@ function authenticate(req, res, next) {
   if (scheme !== 'Bearer' || !token) return next(httpError(401, 'Login required'));
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = { id: payload.sub, role: payload.role };
+    req.user = { id: payload.sub, role: payload.role, customer_id: payload.customer_id || null };
     return next();
   } catch {
     return next(httpError(401, 'Invalid or expired token'));
