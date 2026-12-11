@@ -1,4 +1,4 @@
-# Garage Job Card System
+﻿# Garage Job Card System
 
 A web application that lets a garage record customers and vehicles, create digital job cards, and follow each repair from reception to payment.
 
@@ -12,7 +12,7 @@ A web application that lets a garage record customers and vehicles, create digit
 |---|---|
 | Login, roles and password hashing | Done |
 | Customers and vehicles | Done |
-| Job cards, technician assignment, status workflow | In progress (draft pull request) |
+| Job cards, technician assignment, status workflow | Done (first version; statuses to be revised) |
 | Estimates, approval, invoices, payments | Planned |
 | Daily report | Planned |
 
