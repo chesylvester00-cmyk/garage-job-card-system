@@ -16,7 +16,7 @@ function authenticate(req, res, next) {
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!roles.includes(req.user.role)) {
-      return next(httpError(403, 'You are not allowed to do this'));
+      return next(httpError(403, 'INVALID'));
     }
     return next();
   };
